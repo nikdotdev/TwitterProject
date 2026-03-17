@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="bg-black text-white">
+    <div class="max-w-6xl mx-auto min-h-screen flex gap-6 px-6 py-6">
+      <!-- LEFT SIDEBAR -->
+      <aside class="w-1/4 hidden md:block">
+        <div class="bg-zinc-900 p-6 rounded-2xl">
+          <a href="/home" class="block mb-4 text-sky-400">Home</a>
+          <a href="/profile" class="block mb-4">Profile</a>
+          <a href="/logout" class="block text-red-400">Logout</a>
+        </div>
+      </aside>
+
+      <!-- FEED -->
+      <main class="flex-1 max-w-2xl mx-auto space-y-4">
+        <!-- POST BOX (create post from home) -->
+        <div
+          class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 shadow-xl mb-4"
+        >
+          <div class="flex gap-4 items-start">
+            <div class="w-12 h-12 rounded-full overflow-hidden">
+              <img
+                src="/images/uploads/<%= user.profilepic %>"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <form
+              method="post"
+              action="/post"
+              class="flex-1"
+              enctype="multipart/form-data"
+            >
+              <textarea
+                name="content"
+                rows="3"
+                placeholder="Share something with your followers"
+                class="w-full bg-transparent resize-none outline-none text-lg placeholder-zinc-500"
+              ></textarea>
+              <div class="mt-2 flex items-center justify-between">
+                <label
+                  class="flex items-center gap-2 text-sm text-zinc-400 cursor-pointer"
+                >
+                  <input
+                    type="file"
+                    name="media"
+                    accept="image/*,video/*"
+                    class="hidden"
+                  />
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-5 w-5 text-zinc-300"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V7.414A2 2 0 0016.586 6L13 2.414A2 2 0 0011.586 2H4z"
+                    />
+                  </svg>
+                  <span>Upload image/video</span>
+                </label>
+              </div>
+              <div class="flex justify-end mt-3">
+                <input
+                  type="submit"
+                  value="Post"
+                  class="bg-sky-500 hover:bg-sky-600 transition text-white font-semibold px-5 py-2 rounded-full cursor-pointer"
+                />
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <% if (posts.length === 0) { %>
+        <p class="text-zinc-400 text-center">
+          Follow people to see posts here 👀
+        </p>
+        <% } %> <% posts.forEach(post => { %>
+        <div class="bg-zinc-900 p-5 rounded-2xl">
+          <div class="flex items-center gap-3">
+            <img
+              src="/images/uploads/<%= post.author.profilepic %>"
+              class="w-10 h-10 rounded-full object-cover"
+            />
+
+            <div>
+              <a
+                href="/profile/<%= post.author._id %>"
+                class="font-semibold hover:underline"
+              >
+                <%= post.author.name %>
+              </a>
+              <p class="text-sm text-zinc-400">@<%= post.author.username %></p>
+            </div>
+          </div>
+
+          <p class="mt-3"><%= post.content %></p>
+
+          <% if (post.media) { %> <% var parts = (post.media || '').split('.');
+          var ext = parts.length ? parts[parts.length-1].toLowerCase() : ''; %>
+          <% if (post.mediaType === 'video' || ['mp4','webm','ogg'].indexOf(ext)
+          !== -1) { %>
+          <div class="mt-3">
+            <video
+              src="/images/uploads/<%= post.media %>"
+              controls
+              class="w-full max-h-96 rounded"
+            ></video>
+          </div>
+          <% } else { %>
+          <div class="mt-3">
+            <img
+              src="/images/uploads/<%= post.media %>"
+              class="w-full rounded object-cover"
+            />
+          </div>
+          <% } %> <% } %>
+
+          <div class="mt-4 text-sm text-zinc-400 flex gap-6">
+            <a href="/likes/<%= post._id %>" class="hover:text-pink-500">
+              ❤️ <%= post.likes.length %>
+            </a>
+          </div>
+        </div>
+        <% }) %>
+      </main>
+    </div>
+  </body>
+</html>

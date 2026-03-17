@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body
+    class="bg-gradient-to-br from-zinc-950 via-zinc-900 to-black text-white"
+  >
+    <div class="max-w-4xl mx-auto py-8">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-semibold"><%= title %></h2>
+        <a href="/users" class="text-sm text-zinc-400 hover:underline"
+          >Back to users</a
+        >
+      </div>
+
+      <div id="users-grid" class="grid grid-cols-1 gap-4">
+        <% if (!users || users.length === 0) { %>
+        <div class="text-zinc-400">No users to show.</div>
+        <% } else { %> <% users.forEach(function(u){ %>
+        <a
+          href="/users/<%= u._id %>"
+          class="block bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 hover:bg-zinc-800/90 transition"
+        >
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full overflow-hidden">
+              <img
+                src="/images/uploads/<%= u.profilepic || 'default.png' %>"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <div class="font-semibold"><%= u.name %></div>
+              <div class="text-sm text-zinc-400">@<%= u.username %></div>
+            </div>
+          </div>
+        </a>
+        <% }) %> <% } %>
+      </div>
+    </div>
+  </body>
+</html>
