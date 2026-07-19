@@ -1,6 +1,6 @@
-# MiniPro
+# SocialHub
 
-MiniPro is a lightweight social-media-style web application built with Node.js, Express, MongoDB, and EJS. It allows users to register and log in, create profiles, upload profile pictures, publish posts with images or videos, follow other users, and browse a personalized feed. The project is a practical example of full-stack web development with authentication, file uploads, and relationship-based data modeling.
+SocialHub is a lightweight social-media-style web application built with Node.js, Express, MongoDB, and EJS. It allows users to register and log in, create profiles, upload profile pictures, publish posts with images or videos, follow other users, and browse a personalized feed. The project is a practical example of full-stack web development with authentication, file uploads, and relationship-based data modeling.
 
 ## Table of Contents
 
@@ -159,7 +159,7 @@ Clone the repository and install dependencies:
 
 ```bash
 git clone <repository-url>
-cd MiniPro
+cd socialhub
 npm install
 ```
 
