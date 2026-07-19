@@ -325,16 +325,6 @@ Authentication is implemented with JWTs stored as cookies.
 - No OAuth providers are currently integrated
 - Session state is lightweight and cookie-based
 
-## Screenshots
-
-Screenshots are not included in the repository yet. Placeholders are below:
-
-![Home](screenshots/home.png)
-
-![Profile](screenshots/profile.png)
-
-![Users](screenshots/users.png)
-
 ## Folder Structure
 
 ```text
@@ -388,11 +378,6 @@ MiniPro/
 - No build toolchain such as Vite, Next.js, or Webpack is configured
 - The app runs directly with Node.js and Express
 
-### Docker
-
-- No Dockerfile or docker-compose.yml is present
-- Update this section manually if container deployment is added
-
 ## Performance Features
 
 The current implementation is intentionally lightweight:
@@ -423,8 +408,6 @@ The following are not currently implemented:
 
 Potential enhancements for this project include:
 
-- Add a proper start script to package.json
-- Move JWT secret usage to environment variables throughout the app
 - Add validation and error handling for form submissions
 - Introduce pagination for posts and user lists
 - Add comments, direct messaging, or notifications
@@ -442,17 +425,13 @@ Contributions are welcome.
 4. Test locally
 5. Open a pull request with a clear summary
 
-## License
-
-MIT (placeholder). Update this section manually if you want to use a different license.
-
 ## Author
 
-Built with care by the MiniPro contributors.
+Built with care by the Socialhub contributors.
 
-- GitHub: Update this section manually
-- LinkedIn: Update this section manually
-- Portfolio: Update this section manually
+- GitHub: https://github.com/nikdotdev
+- LinkedIn: https://www.linkedin.com/in/nikhil-thakur-39574b311/
+- Portfolio: https://www.nikhilthakur.tech/
 
 ## Acknowledgements
 
