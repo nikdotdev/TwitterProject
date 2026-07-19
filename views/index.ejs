@@ -1,22 +1,579 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Index</title>
-     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body>
-    <div class="w-full min-h-screen bg-zinc-900 text-white p-10">
-        <h3 class="mb-2 text-3xl tracking-tighter">Create Account</h3>
-        <form method="post" action="/register">
-            <input class="px-3 py-2 rounded bg-transparent border-2 border-zinc-400 outline-none" type="name" placeholder="Name" name="name"><br>
-            <input class="px-3 py-2 rounded bg-transparent border-2 border-zinc-400 outline-none" type="username" placeholder="Username" name="username"><br>
-            <input class="px-3 py-2 rounded bg-transparent border-2 border-zinc-400 outline-none" type="password" placeholder="Password" name="password"><br>
-            <input class="px-3 py-2 rounded bg-transparent border-2 border-zinc-400 outline-none" type="email" placeholder="Email" name="email"><br>
-            <input class="px-3 py-2 rounded bg-transparent border-2 border-zinc-400 outline-none" type="number" placeholder="Age" name="age"><br>
-            <input class="px-5 py-2 rounded-md bg-blue-500 " type="submit" value="Create Account">
-        </form>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account - Social Media</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "DM Sans", sans-serif;
+        overflow-x: hidden;
+        overflow-y: hidden;
+      }
+
+      .container {
+        display: flex;
+        height: 100vh;
+      }
+
+      /* LEFT PANEL */
+      .left-panel {
+        width: 40%;
+        background: linear-gradient(
+          135deg,
+          #000000 0%,
+          #000000 50%,
+          #000000 100%
+        );
+        padding: 32px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .left-panel::before {
+        content: "";
+        position: absolute;
+        width: 200px;
+        height: 200px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        top: -50px;
+        right: -50px;
+      }
+
+      .left-panel::after {
+        content: "";
+        position: absolute;
+        width: 150px;
+        height: 150px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 50%;
+        bottom: 50px;
+        left: -30px;
+      }
+
+      .logo {
+        font-family: "Syne", sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        margin-bottom: 24px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .tagline {
+        font-family: "Syne", sans-serif;
+        font-size: 42px;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 12px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .subtitle {
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 40px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .badges-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 30px;
+        position: relative;
+        z-index: 2;
+      }
+
+      .badge {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 14px;
+        animation: float 3s ease-in-out infinite;
+      }
+
+      .badge:nth-child(1) {
+        animation-delay: 0s;
+      }
+
+      .badge:nth-child(2) {
+        animation-delay: 0.5s;
+      }
+
+      .badge:nth-child(3) {
+        animation-delay: 1s;
+      }
+
+      .badge:nth-child(4) {
+        animation-delay: 1.5s;
+      }
+
+      .badge:nth-child(5) {
+        animation-delay: 2s;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      .copyright {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.6);
+        position: relative;
+        z-index: 2;
+      }
+
+      /* RIGHT PANEL */
+      .right-panel {
+        width: 60%;
+        background-color: #fafaf9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+        overflow: hidden;
+      }
+
+      .form-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        padding: 36px;
+        width: 100%;
+        max-width: 420px;
+      }
+
+      .form-heading {
+        font-family: "Syne", sans-serif;
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 4px;
+        color: #1a1a1a;
+      }
+
+      .form-subtext {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 18px;
+      }
+
+      .social-buttons {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .social-btn {
+        flex: 1;
+        padding: 10px 14px;
+        border: 2px solid #e5e3ff;
+        background: white;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: #1a1a1a;
+        transition: all 0.3s ease;
+      }
+
+      .social-btn:hover {
+        background: #f5f3ff;
+        border-color: #000000;
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        margin-bottom: 16px;
+        gap: 12px;
+        color: #999;
+        font-size: 12px;
+      }
+
+      .divider::before {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #e5e3ff;
+      }
+
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #e5e3ff;
+      }
+
+      .form-group {
+        margin-bottom: 14px;
+      }
+
+      .two-column {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #333;
+        margin-bottom: 6px;
+        letter-spacing: 0.5px;
+      }
+
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        background-color: #f5f3ff;
+        border: 2px solid transparent;
+        border-radius: 10px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        transition: all 0.3s ease;
+        color: #1a1a1a;
+      }
+
+      input::placeholder {
+        color: #999;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #000000;
+        background-color: #f5f3ff;
+        box-shadow: 0 0 0 3px rgba(124, 92, 236, 0.1);
+      }
+
+      .password-wrapper {
+        position: relative;
+      }
+
+      .toggle-password {
+        position: absolute;
+        right: 10px;
+        top: 34px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        color: #000000;
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .toggle-password:hover {
+        color: #000000;
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 12px;
+        background-color: #000000;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-family: "Syne", sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 4px;
+      }
+
+      .submit-btn:hover {
+        background-color: #000000;
+      }
+
+      .submit-btn:active {
+        transform: scale(0.98);
+      }
+
+      .login-link-container {
+        text-align: center;
+        margin-top: 14px;
+        font-size: 13px;
+        color: #666;
+      }
+
+      .login-link-container a {
+        color: #000000;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.3s ease;
+      }
+
+      .login-link-container a:hover {
+        color: #000000;
+        text-decoration: underline;
+      }
+
+      .error-message {
+        background-color: #ffe8e8;
+        border: 1px solid #ffb3b3;
+        color: #c81e1e;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        margin-bottom: 14px;
+      }
+
+      /* RESPONSIVE */
+      @media (max-width: 768px) {
+        .container {
+          flex-direction: column;
+        }
+
+        .left-panel {
+          width: 100%;
+          padding: 32px 24px;
+          min-height: 200px;
+          justify-content: flex-start;
+        }
+
+        .tagline {
+          font-size: 32px;
+          margin-bottom: 8px;
+        }
+
+        .subtitle {
+          margin-bottom: 24px;
+          font-size: 14px;
+        }
+
+        .badges-container {
+          margin-bottom: 24px;
+        }
+
+        .badge {
+          font-size: 12px;
+          padding: 6px 12px;
+        }
+
+        .right-panel {
+          width: 100%;
+          padding: 24px;
+        }
+
+        .form-card {
+          padding: 32px 24px;
+          border-radius: 16px;
+        }
+
+        .form-heading {
+          font-size: 28px;
+        }
+
+        .social-buttons {
+          flex-direction: column;
+        }
+
+        .social-btn {
+          width: 100%;
+        }
+
+        .two-column {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+
+        .two-column .form-group:first-child {
+          margin-bottom: 20px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .form-card {
+          padding: 24px 16px;
+        }
+
+        .form-heading {
+          font-size: 24px;
+        }
+
+        .tagline {
+          font-size: 28px;
+        }
+
+        .badges-container {
+          gap: 8px;
+        }
+
+        .badge {
+          font-size: 11px;
+          padding: 5px 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- LEFT PANEL -->
+      <div class="left-panel">
+        <div>
+          <div class="logo">SocialHub</div>
+
+          <div class="tagline">Speak Your Mind, Connect with Others</div>
+
+          <div class="subtitle">
+            Share your thoughts in a world without limits
+          </div>
+
+          <div class="badges-container">
+            <div class="badge">Posts</div>
+            <div class="badge">Trending</div>
+            <div class="badge">Communities</div>
+            <div class="badge">Live</div>
+            <div class="badge">DMs</div>
+          </div>
+        </div>
+
+        <div class="copyright">&copy; 2026 SocialHub. All rights reserved.</div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="right-panel">
+        <div class="form-card">
+          <h1 class="form-heading">Create Account</h1>
+          <p class="form-subtext">
+            Join thousands already in the conversation.
+          </p>
+
+          <% if (typeof error !== 'undefined' && error) { %>
+          <div class="error-message"><%= error %></div>
+          <% } %>
+
+          <div class="social-buttons">
+            <a href="/auth/google" class="social-btn">Google</a>
+            <a href="/auth/facebook" class="social-btn">Facebook</a>
+          </div>
+
+          <div class="divider">or continue with email</div>
+
+          <form method="POST" action="/register">
+            <div class="two-column">
+              <div class="form-group">
+                <label for="fullname">Full Name</label>
+                <input
+                  type="text"
+                  id="fullname"
+                  name="fullname"
+                  placeholder="Nikhil Thakur"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                  type="text"
+                  id="username"
+                  name="username"
+                  placeholder="nikhilthakur"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="nikhilthakur@example.com"
+                required
+              />
+            </div>
+
+            <div class="form-group password-wrapper">
+              <label for="password">Password</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter a strong password"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-password"
+                onclick="togglePw()"
+              >
+                👁
+              </button>
+            </div>
+
+            <div class="form-group">
+              <label for="age">Age</label>
+              <input
+                type="number"
+                id="age"
+                name="age"
+                min="13"
+                placeholder="18"
+                required
+              />
+            </div>
+
+            <button type="submit" class="submit-btn">Create Account</button>
+          </form>
+
+          <div class="login-link-container">
+            Already have an account? <a href="/login">Log in</a>
+          </div>
+        </div>
+      </div>
     </div>
-</body>
+
+    <script>
+      function togglePw() {
+        const passwordInput = document.getElementById("password");
+        const toggleBtn = document.querySelector(".toggle-password");
+
+        if (passwordInput.type === "password") {
+          passwordInput.type = "text";
+          toggleBtn.textContent = "👁‍🗨";
+        } else {
+          passwordInput.type = "password";
+          toggleBtn.textContent = "👁";
+        }
+      }
+    </script>
+  </body>
 </html>
