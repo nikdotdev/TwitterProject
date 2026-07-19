@@ -5,7 +5,6 @@ const userModel = require("./models/user");
 const postModel = require("./models/post");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const JWT_SECRET = "wannaknowmypassword";
 const upload = require("./config/multerconfig");
 const path = require("path");
 
