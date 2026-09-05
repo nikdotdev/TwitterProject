@@ -12,12 +12,8 @@ const postSchema = mongoose.Schema({
   content: {
     type: String,
   },
-  media: {
-    type: String,
-  },
-  mediaType: {
-    type: String, // 'image' or 'video'
-  },
+  media: [String],
+  mediaType: [String], // parallel values: 'image' or 'video'
   likes: [
     {
       type: mongoose.Schema.Types.ObjectId,

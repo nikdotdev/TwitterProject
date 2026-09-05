@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const cookieParser = require("cookie-parser");
 const express = require("express");
 const app = express();
@@ -7,19 +9,101 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const upload = require("./config/multerconfig");
 const path = require("path");
+const { getHomeFeed } = require("./services/feed");
+const passport = require("passport");
+const GoogleStrategy = require("passport-google-oauth20").Strategy;
+const JWT_SECRET = process.env.JWT_SECRET;
+const GOOGLE_CALLBACK_URL =
+  process.env.GOOGLE_CALLBACK_URL ||
+  "http://localhost:3000/auth/google/callback";
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET is missing from the environment");
+}
 
 app.set("view engine", "ejs");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use(cookieParser());
+app.use(passport.initialize());
+
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        callbackURL: GOOGLE_CALLBACK_URL,
+      },
+      async (accessToken, refreshToken, profile, done) => {
+        try {
+          const email = profile.emails?.[0]?.value?.trim().toLowerCase();
+          if (!email) {
+            return done(new Error("Google account has no verified email"));
+          }
+
+          let user = await userModel.findOne({ email });
+          if (!user) {
+            const baseUsername =
+              (email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "") ||
+                "googleuser").slice(0, 24);
+            user = await userModel.create({
+              email,
+              username: `${baseUsername}${Date.now().toString().slice(-6)}`,
+              name: profile.displayName || baseUsername,
+            });
+          }
+
+          return done(null, user);
+        } catch (error) {
+          return done(error);
+        }
+      }
+    )
+  );
+}
 
 app.get("/", (req, res) => {
   res.render("index");
 });
 
-app.get("/profile/upload", function (req, res) {
-  res.render("profileupload");
+app.get("/auth/google", (req, res, next) => {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res
+      .status(500)
+      .send("Google authentication is not configured on the server.");
+  }
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    session: false,
+  })(
+    req,
+    res,
+    next
+  );
+});
+
+app.get(
+  "/auth/google/callback",
+  passport.authenticate("google", {
+    failureRedirect: "/login",
+    session: false,
+  }),
+  (req, res) => {
+    const token = jwt.sign(
+      { email: req.user.email, userid: req.user._id },
+      JWT_SECRET
+    );
+    res.cookie("token", token);
+    res.redirect("/home");
+  }
+);
+
+app.get("/profile/upload", isLoggedIn, async function (req, res) {
+  const user = await userModel.findOne({ email: req.user.email });
+  if (!user) return res.redirect("/login");
+  res.render("profileupload", { user });
 });
 
 app.post(
@@ -30,7 +114,24 @@ app.post(
     const user = await userModel.findOne({
       email: req.user.email,
     });
-    user.profilepic = req.file.filename;
+    if (!user) return res.redirect("/login");
+
+    const username = req.body.username.trim();
+    const name = req.body.name.trim();
+    const usernameTaken = await userModel.findOne({
+      username,
+      _id: { $ne: user._id },
+    });
+    if (usernameTaken) {
+      return res.status(409).render("profileupload", {
+        user,
+        error: "That username is already taken.",
+      });
+    }
+
+    user.username = username;
+    user.name = name;
+    if (req.file) user.profilepic = req.file.filename;
     await user.save();
     res.redirect("/profile");
   }
@@ -38,28 +139,40 @@ app.post(
 
 app.post("/register", async (req, res) => {
   let { username, name, email, password, age } = req.body;
+  email = email.trim().toLowerCase();
 
   let user = await userModel.findOne({
     email,
   });
   if (user) {
-    res.status(500).send("User already registered!");
-  }
-  bcrypt.genSalt(10, (err, salt) => {
-    bcrypt.hash(password, salt, async (err, hash) => {
-      let createdUser = await userModel.create({
-        username,
-        name,
-        email,
-        password: hash,
-        age,
-      });
-
-      let token = jwt.sign({ email, userid: createdUser._id }, JWT_SECRET);
-      res.cookie("token", token);
-      res.send("u are registed!");
+    return res.status(409).render("index", {
+      error: "An account already exists with this email!",
+      errorLink: "/login",
     });
-  });
+  }
+
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    let createdUser = await userModel.create({
+      username,
+      name,
+      email,
+      password: hash,
+      age,
+    });
+
+    let token = jwt.sign({ email, userid: createdUser._id }, JWT_SECRET);
+    res.cookie("token", token);
+    res.redirect("/home");
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).render("index", {
+        error: "An account already exists with this email!",
+        errorLink: "/login",
+      });
+    }
+    res.status(500).send("Unable to create account.");
+  }
 });
 
 app.get("/login", function (req, res) {
@@ -81,33 +194,21 @@ app.get("/profile", isLoggedIn, async function (req, res) {
 });
 
 app.get("/home", isLoggedIn, async (req, res) => {
-
   const currentUser = await userModel.findById(req.user.userid);
   if (!currentUser) return res.redirect("/login");
 
-  const followingIds = Array.isArray(currentUser.following)
-    ? currentUser.following
-    : [];
-
-  const followingIdsFiltered = (followingIds || []).filter(
-    (id) => id.toString() !== currentUser._id.toString()
-  );
-
-  const feedPosts = await postModel
-    .find({ user: { $in: followingIdsFiltered } })
-    .populate("user", "name username profilepic")
-    .sort({ date: -1 });
-
-  const postsForView = feedPosts.map((p) => {
-    const po = p.toObject ? p.toObject() : p;
-
-    po.author = po.user || po.author || null;
-    return po;
+  const feed = await getHomeFeed({
+    userId: currentUser._id,
+    followingIds: currentUser.following || [],
+    page: req.query.page,
   });
 
   res.render("home", {
     user: currentUser,
-    posts: postsForView,
+    posts: feed.posts,
+    page: feed.page,
+    hasPreviousPage: feed.hasPreviousPage,
+    hasNextPage: feed.hasNextPage,
   });
 });
 
@@ -162,8 +263,9 @@ app.get("/follow/:id", isLoggedIn, async function (req, res) {
 app.get("/users/:id/followers", isLoggedIn, async function (req, res) {
   const u = await userModel.findById(req.params.id).populate("followers");
   if (!u) return res.redirect("/users");
+  const displayName = u.name || u.username || "User";
   res.render("follow_list", {
-    title: u.name + "'s Followers",
+    title: displayName + "'s Followers",
     users: u.followers,
   });
 });
@@ -171,8 +273,9 @@ app.get("/users/:id/followers", isLoggedIn, async function (req, res) {
 app.get("/users/:id/following", isLoggedIn, async function (req, res) {
   const u = await userModel.findById(req.params.id).populate("following");
   if (!u) return res.redirect("/users");
+  const displayName = u.name || u.username || "User";
   res.render("follow_list", {
-    title: u.name + "'s Following",
+    title: displayName + "'s Following",
     users: u.following,
   });
 });
@@ -187,7 +290,7 @@ app.post("/login", async (req, res) => {
     if (result) {
       let token = jwt.sign({ email: user.email, userid: user._id }, JWT_SECRET);
       res.cookie("token", token);
-      res.status(200).redirect("/profile");
+      res.status(200).redirect("/home");
     } else {
       res.redirect("login");
     }
@@ -242,16 +345,35 @@ app.get("/delete/:id", isLoggedIn, async function (req, res) {
   res.redirect("/profile");
 });
 
-app.post("/update/:id", isLoggedIn, async function (req, res) {
-  const post = await postModel.findById(req.params.id);
-  if (!post) return res.redirect("/profile");
-  if (!post.user.equals(req.user.userid)) {
-    return res.redirect("/profile");
+app.post(
+  "/update/:id",
+  isLoggedIn,
+  upload.array("media", 4),
+  async function (req, res) {
+    const post = await postModel.findById(req.params.id);
+    if (!post) return res.redirect("/profile");
+    if (!post.user.equals(req.user.userid)) {
+      return res.redirect("/profile");
+    }
+
+    if (req.files && req.files.length) {
+      const videoCount = req.files.filter((file) =>
+        file.mimetype.startsWith("video/")
+      ).length;
+      if (videoCount > 1) {
+        return res.status(400).send("You can upload only one video per post.");
+      }
+      post.media = req.files.map((file) => file.filename);
+      post.mediaType = req.files.map((file) =>
+        file.mimetype.startsWith("video/") ? "video" : "image"
+      );
+    }
+
+    post.content = req.body.content;
+    await post.save();
+    res.redirect("/profile");
   }
-  post.content = req.body.content;
-  await post.save();
-  res.redirect("/profile");
-});
+);
 
 app.get("/logout", (req, res) => {
   res.cookie("token", "");
@@ -275,9 +397,13 @@ function isLoggedIn(req, res, next) {
 app.post(
   "/post",
   isLoggedIn,
-  upload.single("media"),
+  upload.array("media", 4),
   async function (req, res) {
-    let { content } = req.body;
+    const content = (req.body.content || "").trim();
+    if (!content && (!req.files || req.files.length === 0)) {
+      return res.status(400).send("A post needs text or media.");
+    }
+
     let user = await userModel.findOne({
       email: req.user.email,
     });
@@ -287,12 +413,19 @@ app.post(
       content,
     };
 
-    if (req.file) {
-      postData.media = req.file.filename;
-      const ext = req.file.mimetype || "";
-      if (ext.startsWith("image/")) postData.mediaType = "image";
-      else if (ext.startsWith("video/")) postData.mediaType = "video";
-      else postData.mediaType = "image";
+    if (req.files && req.files.length) {
+      const videoCount = req.files.filter((file) =>
+        file.mimetype.startsWith("video/")
+      ).length;
+
+      if (videoCount > 1) {
+        return res.status(400).send("You can upload only one video per post.");
+      }
+
+      postData.media = req.files.map((file) => file.filename);
+      postData.mediaType = req.files.map((file) =>
+        file.mimetype.startsWith("video/") ? "video" : "image"
+      );
     }
 
     let post = await postModel.create(postData);

@@ -1,23 +1,121 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Post</title>
     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body>
-    <div class="w-full min-h-screen bg-zinc-900 p-10 text-white">
-        <div class="w-full flex justify-end">
-            <a class="bg-red-500 rounded-md px-3 py-2 mb-2 inline-block text-sm" href="/logout">Logout</a>
-        </div>
-        <h5 class="mb-5">Edit your Post!</h5>
-        <form method="post" action="/update/<%= post._id %>">
-            <textarea placeholder="" class="p-3 outline-none w-1/3 resize-none bg-transparent border-2 border-zinc-800 rounded-md" name="content">
-                <%= post.content %>
-            </textarea><br><br>
-            <input class="px-5 py-2 rounded-md bg-yellow-500 text-black" type="submit" value="Update Post">
+  </head>
+  <body class="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-black p-6 text-white sm:p-10">
+    <main class="mx-auto max-w-2xl">
+      <div class="mb-8 flex justify-end">
+        <a class="rounded-md bg-red-500 px-3 py-2 text-sm hover:bg-red-600" href="/logout">Logout</a>
+      </div>
+
+      <section class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-6 shadow-xl">
+        <h1 class="mb-5 text-2xl font-semibold">Edit your post</h1>
+
+        <form method="post" action="/update/<%= post._id %>" enctype="multipart/form-data">
+          <textarea
+            name="content"
+            rows="5"
+            class="w-full resize-none rounded-xl border border-zinc-700 bg-transparent p-3 outline-none focus:border-sky-500"
+          ><%= post.content || "" %></textarea>
+
+          <% if (post.media) { %>
+          <% var currentMedia = Array.isArray(post.media) ? post.media : [post.media]; %>
+          <% var currentTypes = Array.isArray(post.mediaType) ? post.mediaType : [post.mediaType]; %>
+          <p class="mt-5 text-sm font-medium text-zinc-300">Current media</p>
+          <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <% currentMedia.forEach(function(mediaFile, mediaIndex) { %>
+            <% var extension = mediaFile.split('.').pop().toLowerCase(); %>
+            <% var isVideo = currentTypes[mediaIndex] === 'video' || ['mp4','webm','ogg'].indexOf(extension) !== -1; %>
+            <% if (isVideo) { %>
+            <video src="/images/uploads/<%= mediaFile %>" controls class="h-40 w-full rounded-xl bg-black object-contain"></video>
+            <% } else { %>
+            <img src="/images/uploads/<%= mediaFile %>" alt="Post media" class="h-40 w-full rounded-xl bg-black object-contain" />
+            <% } %>
+            <% }); %>
+          </div>
+          <% } %>
+
+          <label class="mt-5 block text-sm font-medium text-zinc-300" for="media">Replace media</label>
+          <input id="media" type="file" name="media" accept="image/*,video/*" multiple class="media-input mt-2 block w-full text-sm text-zinc-400" />
+          <p class="media-help mt-2 text-xs text-zinc-500">Choose up to 4 files. New files replace the current media.</p>
+          <div class="media-preview mt-3 hidden grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+
+          <div class="mt-6 flex gap-3">
+            <button type="submit" class="rounded-md bg-sky-500 px-5 py-2 font-semibold text-white hover:bg-sky-600">Save changes</button>
+            <a href="/profile" class="rounded-md bg-zinc-700 px-5 py-2 font-semibold hover:bg-zinc-600">Cancel</a>
+          </div>
         </form>
-    </div>
-</body>
+      </section>
+    </main>
+
+    <script>
+      const form = document.querySelector("form");
+      const input = document.querySelector(".media-input");
+      const preview = document.querySelector(".media-preview");
+      const help = document.querySelector(".media-help");
+      let selectedFiles = [];
+      let previewUrls = [];
+
+      const syncInput = () => {
+        const transfer = new DataTransfer();
+        selectedFiles.forEach((file) => transfer.items.add(file));
+        input.files = transfer.files;
+      };
+
+      const renderPreview = () => {
+        previewUrls.forEach((url) => URL.revokeObjectURL(url));
+        previewUrls = [];
+        preview.replaceChildren();
+        selectedFiles.forEach((file, index) => {
+          const url = URL.createObjectURL(file);
+          previewUrls.push(url);
+          const wrapper = document.createElement("div");
+          wrapper.className = "relative overflow-hidden rounded-xl border border-zinc-700 bg-black";
+          const media = document.createElement(file.type.startsWith("video/") ? "video" : "img");
+          media.src = url;
+          media.className = "h-40 w-full rounded-xl bg-black object-contain";
+          if (file.type.startsWith("video/")) {
+            media.controls = true;
+            media.preload = "metadata";
+          }
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.className = "absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs text-white hover:bg-red-500";
+          remove.addEventListener("click", () => {
+            selectedFiles.splice(index, 1);
+            syncInput();
+            renderPreview();
+          });
+          wrapper.append(media, remove);
+          preview.appendChild(wrapper);
+        });
+        preview.classList.toggle("hidden", selectedFiles.length === 0);
+        help.textContent = `${selectedFiles.length}/4 files selected. New files replace the current media.`;
+      };
+
+      input.addEventListener("change", () => {
+        const incomingFiles = Array.from(input.files);
+        const combinedFiles = [...selectedFiles, ...incomingFiles];
+        const videoCount = combinedFiles.filter((file) => file.type.startsWith("video/")).length;
+        if (combinedFiles.length > 4 || videoCount > 1) {
+          syncInput();
+          help.textContent = "Maximum 4 files and only 1 video are allowed.";
+          return;
+        }
+
+        selectedFiles = combinedFiles;
+        syncInput();
+        renderPreview();
+      });
+
+      form.addEventListener("submit", () => {
+        previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      });
+    </script>
+  </body>
 </html>

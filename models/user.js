@@ -4,7 +4,13 @@ mongoose.connect("mongodb://127.0.0.1:27017/miniprodb");
 const userSchema = mongoose.Schema({
   username: String,
   name: String,
-  email: String,
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
   age: Number,
   password: String,
   profilepic: {

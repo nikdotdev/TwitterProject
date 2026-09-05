@@ -354,6 +354,14 @@
         margin-bottom: 14px;
       }
 
+      .error-message a {
+        display: inline-block;
+        margin-left: 6px;
+        color: #000000;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
       /* RESPONSIVE */
       @media (max-width: 768px) {
         .container {
@@ -444,7 +452,6 @@
   </head>
   <body>
     <div class="container">
-      <!-- LEFT PANEL -->
       <div class="left-panel">
         <div>
           <div class="logo">SocialHub</div>
@@ -466,8 +473,7 @@
 
         <div class="copyright">&copy; 2026 SocialHub. All rights reserved.</div>
       </div>
-
-      <!-- RIGHT PANEL -->
+      
       <div class="right-panel">
         <div class="form-card">
           <h1 class="form-heading">Create Account</h1>
@@ -476,7 +482,12 @@
           </p>
 
           <% if (typeof error !== 'undefined' && error) { %>
-          <div class="error-message"><%= error %></div>
+          <div class="error-message">
+            <%= error %>
+            <% if (typeof errorLink !== 'undefined' && errorLink) { %>
+            <a href="<%= errorLink %>">Log in</a>
+            <% } %>
+          </div>
           <% } %>
 
           <div class="social-buttons">

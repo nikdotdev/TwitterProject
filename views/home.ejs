@@ -50,7 +50,8 @@
                     type="file"
                     name="media"
                     accept="image/*,video/*"
-                    class="hidden"
+                    multiple
+                    class="media-input hidden"
                   />
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -65,6 +66,12 @@
                   <span>Upload image/video</span>
                 </label>
               </div>
+
+              <p class="media-help mt-3 text-xs text-zinc-500">
+                Add up to 4 files: up to 4 photos or 3 photos and 1 video.
+              </p>
+              <div class="media-preview hidden mt-4 grid grid-cols-2 gap-2 max-w-lg"></div>
+
               <div class="flex justify-end mt-3">
                 <input
                   type="submit"
@@ -78,7 +85,7 @@
 
         <% if (posts.length === 0) { %>
         <p class="text-zinc-400 text-center">
-          Follow people to see posts here 👀
+          No posts to show yet.
         </p>
         <% } %> <% posts.forEach(post => { %>
         <div class="bg-zinc-900 p-5 rounded-2xl">
@@ -97,29 +104,30 @@
               </a>
               <p class="text-sm text-zinc-400">@<%= post.author.username %></p>
             </div>
+            <% if (post.isDiscovery) { %>
+            <span class="ml-auto rounded-full bg-sky-500/10 px-2.5 py-1 text-xs text-sky-300">
+              For You
+            </span>
+            <% } %>
           </div>
 
           <p class="mt-3"><%= post.content %></p>
 
-          <% if (post.media) { %> <% var parts = (post.media || '').split('.');
-          var ext = parts.length ? parts[parts.length-1].toLowerCase() : ''; %>
-          <% if (post.mediaType === 'video' || ['mp4','webm','ogg'].indexOf(ext)
-          !== -1) { %>
-          <div class="mt-3">
-            <video
-              src="/images/uploads/<%= post.media %>"
-              controls
-              class="w-full max-h-96 rounded"
-            ></video>
+          <% if (post.media) { %>
+          <% var mediaFiles = Array.isArray(post.media) ? post.media : [post.media]; %>
+          <% var mediaTypes = Array.isArray(post.mediaType) ? post.mediaType : [post.mediaType]; %>
+          <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <% mediaFiles.forEach(function(mediaFile, mediaIndex) { %>
+            <% var ext = mediaFile.split('.').pop().toLowerCase(); %>
+            <% var isVideo = mediaTypes[mediaIndex] === 'video' || ['mp4','webm','ogg'].indexOf(ext) !== -1; %>
+            <% if (isVideo) { %>
+            <video src="/images/uploads/<%= mediaFile %>" controls class="max-h-96 w-full rounded object-contain"></video>
+            <% } else { %>
+            <img src="/images/uploads/<%= mediaFile %>" class="max-h-96 w-full rounded object-cover" />
+            <% } %>
+            <% }); %>
           </div>
-          <% } else { %>
-          <div class="mt-3">
-            <img
-              src="/images/uploads/<%= post.media %>"
-              class="w-full rounded object-cover"
-            />
-          </div>
-          <% } %> <% } %>
+          <% } %>
 
           <div class="mt-4 text-sm text-zinc-400 flex gap-6">
             <a href="/likes/<%= post._id %>" class="hover:text-pink-500">
@@ -128,7 +136,106 @@
           </div>
         </div>
         <% }) %>
+
+        <% if (hasPreviousPage || hasNextPage) { %>
+        <nav class="flex items-center justify-between pt-2" aria-label="Feed pagination">
+          <% if (hasPreviousPage) { %>
+          <a href="/home?page=<%= page - 1 %>" class="rounded-full bg-zinc-800 px-4 py-2 text-sm hover:bg-zinc-700">
+            Previous
+          </a>
+          <% } else { %>
+          <span></span>
+          <% } %>
+          <span class="text-sm text-zinc-500">Page <%= page %></span>
+          <% if (hasNextPage) { %>
+          <a href="/home?page=<%= page + 1 %>" class="rounded-full bg-sky-500 px-4 py-2 text-sm font-semibold hover:bg-sky-600">
+            Next
+          </a>
+          <% } else { %>
+          <span></span>
+          <% } %>
+        </nav>
+        <% } %>
       </main>
     </div>
+
+    <script>
+      document.querySelectorAll("form").forEach((form) => {
+        const input = form.querySelector(".media-input");
+        const preview = form.querySelector(".media-preview");
+        const help = form.querySelector(".media-help");
+        let selectedFiles = [];
+        let previewUrls = [];
+
+        const renderPreview = () => {
+          previewUrls.forEach((url) => URL.revokeObjectURL(url));
+          previewUrls = [];
+          preview.replaceChildren();
+
+          selectedFiles.forEach((file, index) => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "relative overflow-hidden rounded-xl border border-zinc-700 bg-black";
+            const url = URL.createObjectURL(file);
+            previewUrls.push(url);
+            const media = document.createElement(file.type.startsWith("video/") ? "video" : "img");
+            media.src = url;
+            media.className = "h-40 w-full object-contain";
+            if (file.type.startsWith("video/")) {
+              media.controls = true;
+              media.preload = "metadata";
+            }
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.textContent = "Remove";
+            remove.className = "absolute right-2 top-2 rounded-full bg-black/80 px-2 py-1 text-xs text-white hover:bg-red-500";
+            remove.addEventListener("click", () => {
+              selectedFiles.splice(index, 1);
+              syncInput();
+              renderPreview();
+            });
+            wrapper.append(media, remove);
+            preview.appendChild(wrapper);
+          });
+
+          preview.classList.toggle("hidden", selectedFiles.length === 0);
+          help.textContent = `${selectedFiles.length}/4 files selected. Up to 1 video allowed.`;
+        };
+
+        const syncInput = () => {
+          const transfer = new DataTransfer();
+          selectedFiles.forEach((file) => transfer.items.add(file));
+          input.files = transfer.files;
+        };
+
+        input.addEventListener("change", () => {
+          const incomingFiles = Array.from(input.files);
+          const combinedFiles = [...selectedFiles, ...incomingFiles];
+          const hasVideo = combinedFiles.some((file) => file.type.startsWith("video/"));
+          if (combinedFiles.length > 4 || (hasVideo && combinedFiles.filter((file) => file.type.startsWith("video/")).length > 1)) {
+            help.textContent = "Maximum 4 files and only 1 video are allowed.";
+            syncInput();
+            return;
+          }
+          selectedFiles = combinedFiles;
+          syncInput();
+          renderPreview();
+        });
+
+        form.addEventListener("reset", () => {
+          selectedFiles = [];
+          input.value = "";
+          renderPreview();
+        });
+
+        form.addEventListener("submit", (event) => {
+          const content = form.querySelector('textarea[name="content"]').value.trim();
+          if (!content && selectedFiles.length === 0) {
+            event.preventDefault();
+            help.textContent = "Write something or add an image/video before posting.";
+            help.classList.add("text-red-400");
+          }
+        });
+      });
+    </script>
   </body>
 </html>
