@@ -1,177 +1,135 @@
 # SocialHub
 
-SocialHub is a lightweight social-media-style web application built with Node.js, Express, MongoDB, and EJS. It allows users to register and log in, create profiles, upload profile pictures, publish posts with images or videos, follow other users, and browse a personalized feed. The project is a practical example of full-stack web development with authentication, file uploads, and relationship-based data modeling.
-
-## Table of Contents
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Architecture](#project-architecture)
-- [How It Works](#how-it-works)
-- [Installation](#installation)
-- [Environment Variables](#environment-variables)
-- [API Documentation](#api-documentation)
-- [Database](#database)
-- [Authentication](#authentication)
-- [Screenshots](#screenshots)
-- [Folder Structure](#folder-structure)
-- [Configuration](#configuration)
-- [Performance Features](#performance-features)
-- [Security Features](#security-features)
-- [Future Improvements](#future-improvements)
-- [Contributing](#contributing)
-- [License](#license)
-- [Author](#author)
-- [Acknowledgements](#acknowledgements)
+SocialHub is a server-rendered social media application built with Node.js, Express, MongoDB, Mongoose, and EJS. Users can create accounts, sign in with email/password or Google, manage profiles, follow users, publish media posts, and browse a ranked following plus discovery feed.
 
 ## Features
 
-### User Experience
+### Authentication
 
-- ✅ User registration and login
-- ✅ Cookie-based authentication with JWT
-- ✅ Logout flow
-- ✅ Profile page with follower and following counts
-- ✅ Browse all users and search by name or username
+- Email/password registration and login
+- bcrypt password hashing
+- JWT authentication stored in a cookie
+- Protected routes through the `isLoggedIn` middleware
+- Logout
+- Google OAuth with Passport
+- Existing Google accounts are matched by email
+- New Google accounts are created automatically
+- Successful registration and login redirect to `/home`
 
-### Social Interaction
+### Profiles and Social Graph
 
-- ✅ Follow and unfollow other users
-- ✅ View followers and following lists
-- ✅ Like posts
-- ✅ View a home feed based on followed users
+- View your own profile
+- View other users' profiles
+- Edit name, username, and profile picture
+- Profile-picture preview before saving
+- Unique email addresses
+- Username conflict validation during profile updates
+- Follow and unfollow users
+- View followers and following lists
+- Display follower and following counts
 
-### Content Creation
+### Posts
 
-- ✅ Create posts with text content
-- ✅ Upload profile pictures
-- ✅ Upload media attachments for posts (images/videos)
-- ✅ Edit and delete owned posts
+- Create text-only posts
+- Create media-only posts
+- Create text and media posts
+- Edit post text
+- Replace post media while editing
+- Delete owned posts
+- Like and unlike posts
+- Post timestamps
 
-### Profile & Media
+### Media Uploads
 
-- ✅ Profile pictures stored in the public uploads directory
-- ✅ Server-rendered pages using EJS templates
-- ✅ Responsive UI with Tailwind CSS
+- Images and videos are supported
+- Maximum 4 files per post
+- Maximum 1 video per post
+- Valid combinations include:
+  - 4 images
+  - 3 images and 1 video
+  - Fewer files with or without 1 video
+- Client-side previews before posting
+- Individual media removal before submission
+- Uploaded files are stored in `public/images/uploads/`
+
+Comments are not currently implemented.
+
+### Feed
+
+The home feed combines:
+
+- Posts from users the current user follows
+- Discovery posts from users the current user does not follow
+
+The feed works for users who follow nobody. Discovery posts are ranked using existing post data without machine learning or external recommendation services.
 
 ## Tech Stack
 
-### Frontend
-
-- EJS templating
-- HTML, CSS, JavaScript
-- Tailwind CSS via CDN
-
-### Backend
-
 - Node.js
 - Express.js
-
-### Database
-
 - MongoDB
-- Mongoose ODM
+- Mongoose
+- EJS
+- JWT
+- Passport
+- `passport-google-oauth20`
+- bcrypt
+- Multer
+- Tailwind CSS via CDN
 
-### Authentication
-
-- JSON Web Tokens (JWT)
-- Cookie-based session handling
-- bcrypt password hashing
-
-### State Management
-
-- No dedicated frontend state library is used
-- Server-rendered state is managed via Express routes and cookies
-
-### Styling
-
-- Tailwind CSS
-
-### APIs
-
-- REST-style routes handled directly in the Express application
-
-### Libraries
-
-- multer for file uploads
-- cookie-parser for parsing cookies
-- dotenv for environment variables
-- bcrypt for password hashing
-- jsonwebtoken for signed tokens
-
-### Deployment
-
-- No deployment configuration is currently included
-- Update this section manually for production hosting
-
-### Dev Tools
-
-- npm
-- Node.js
-
-## Project Architecture
-
-This project follows a simple server-rendered MVC-style structure:
+## Project Structure
 
 ```text
-app.js                 # Main Express server entry point
-config/                # Upload configuration
-models/                # Mongoose schemas and models
-public/                # Static assets and uploaded media
-views/                 # EJS templates rendered by the server
+MiniPro/
+├── app.js                    # Express server, routes, auth, and middleware
+├── package.json
+├── package-lock.json
+├── README.md
+├── .env                      # Local secrets; ignored by Git
+├── .gitignore
+├── config/
+│   └── multerconfig.js       # Disk storage configuration for uploads
+├── models/
+│   ├── post.js               # Post schema
+│   └── user.js               # User schema
+├── services/
+│   └── feed.js               # Following/discovery feed ranking
+├── public/
+│   └── images/uploads/       # Uploaded profile pictures and post media
+└── views/
+    ├── edit.ejs
+    ├── follow_list.ejs
+    ├── home.ejs
+    ├── index.ejs             # Registration page
+    ├── login.ejs
+    ├── profile.ejs
+    ├── profileupload.ejs     # Profile settings page
+    └── users.ejs
 ```
 
-### Main Components
+## Requirements
 
-- app.js: Defines the routes, middleware, authentication checks, and server startup
-- models/user.js: User schema with profile, posts, followers, and following references
-- models/post.js: Post schema with content, media, likes, and user references
-- config/multerconfig.js: Handles file upload storage and file naming
-- views/: Contains the UI templates for login, registration, profiles, home feed, user lists, and post editing
-- public/: Stores static assets and uploaded images/videos
-
-## How It Works
-
-The application flows like this:
-
-```mermaid
-flowchart TD
-    A[User visits the app] --> B[Register or Login]
-    B --> C[JWT token stored in cookie]
-    C --> D[Protected routes load profile/feed]
-    D --> E[Create post or upload media]
-    E --> F[Data saved to MongoDB]
-    F --> G[Feed and profile pages render updated content]
-```
-
-### Workflow Summary
-
-1. A user registers or logs in.
-2. The server validates credentials and creates a JWT.
-3. The token is saved in a cookie and used for subsequent protected requests.
-4. The user can create posts, upload media, and follow other users.
-5. The app reads and writes data from MongoDB through Mongoose models.
-6. The rendered EJS pages show the updated profile, user lists, and feed.
+- Node.js 20 or newer recommended
+- MongoDB running locally or on a reachable server
+- Google Cloud OAuth credentials if Google login is enabled
 
 ## Installation
 
-Clone the repository and install dependencies:
-
 ```bash
-git clone <repository-url>
-cd socialhub
+git clone https://github.com/nikdotdev/TwitterProject.git
+cd TwitterProject
 npm install
 ```
 
-Create a local environment file:
+Create a root `.env` file:
 
-```bash
-copy .env .env.local
+```env
+JWT_SECRET=replace_with_a_long_random_secret
+PORT=3000
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
 ```
-
-If you are using the existing project environment, update the values in the root .env file.
-
-Make sure MongoDB is running locally on the configured URI.
 
 Start the application:
 
@@ -179,267 +137,236 @@ Start the application:
 node app.js
 ```
 
-Then open your browser at:
+If `nodemon` is installed in your environment, you can use:
+
+```bash
+nodemon app.js
+```
+
+Open:
 
 ```text
 http://localhost:3000
 ```
 
-### Production Notes
+## Google OAuth Setup
 
-- No production build step is currently defined in package.json
-- Deploy with a Node.js runtime and ensure MongoDB is reachable
-- Update this section manually for your preferred hosting platform
-
-## Environment Variables
-
-| Variable   | Description                        | Required |
-| ---------- | ---------------------------------- | -------- |
-| JWT_SECRET | Secret used for signing JWT tokens | Yes      |
-| MONGO_URI  | MongoDB connection string          | Yes      |
-| PORT       | Port for the Express server        | No       |
-
-> Note: The current code uses a hardcoded JWT secret in app.js. For production, it is recommended to switch to process.env.JWT_SECRET.
-
-## API Documentation
-
-### Auth Routes
-
-| Method | Endpoint  | Description                            | Authentication |
-| ------ | --------- | -------------------------------------- | -------------- |
-| GET    | /         | Landing page                           | No             |
-| GET    | /login    | Login page                             | No             |
-| POST   | /login    | Authenticate user and issue JWT cookie | No             |
-| POST   | /register | Create a new user account              | No             |
-| GET    | /logout   | Clear auth cookie                      | No             |
-
-### User and Profile Routes
-
-| Method | Endpoint             | Description                        | Authentication |
-| ------ | -------------------- | ---------------------------------- | -------------- |
-| GET    | /profile             | View the current user profile      | Yes            |
-| GET    | /profile/upload      | Render profile picture upload page | Yes            |
-| POST   | /upload              | Upload and save a profile picture  | Yes            |
-| GET    | /users               | List all users                     | Yes            |
-| GET    | /users/:id           | View another user's profile        | Yes            |
-| GET    | /users/:id/followers | Show followers                     | Yes            |
-| GET    | /users/:id/following | Show following list                | Yes            |
-| GET    | /follow/:id          | Toggle follow state                | Yes            |
-
-### Post Routes
-
-| Method | Endpoint    | Description                           | Authentication |
-| ------ | ----------- | ------------------------------------- | -------------- |
-| POST   | /post       | Create a new post with optional media | Yes            |
-| GET    | /likes/:id  | Toggle like on a post                 | Yes            |
-| GET    | /edit/:id   | Show edit form for a post             | Yes            |
-| POST   | /update/:id | Update post content                   | Yes            |
-| GET    | /delete/:id | Delete a post                         | Yes            |
-
-### Example Requests
-
-#### Register a user
-
-```http
-POST /register
-Content-Type: application/x-www-form-urlencoded
-
-username=jane
-name=Jane Doe
-email=jane@example.com
-password=secret123
-age=24
-```
-
-#### Create a post
-
-```http
-POST /post
-Content-Type: multipart/form-data
-
-content=Hello from MiniPro
-media=<file>
-```
-
-## Database
-
-The application uses MongoDB with Mongoose models.
-
-### Collections / Models
-
-| Model | Purpose                                                               |
-| ----- | --------------------------------------------------------------------- |
-| User  | Stores account info, profile picture, posts, followers, and following |
-| Post  | Stores post content, optional media, likes, and author                |
-
-### Relationships
-
-- Each User has many posts
-- Each User can follow many other Users
-- Each User can be followed by many other Users
-- Each Post belongs to one User
-- Each Post can have many likes from Users
-
-### Schema Overview
-
-#### User
-
-| Field      | Type       | Notes                     |
-| ---------- | ---------- | ------------------------- |
-| username   | String     | Unique-ish account handle |
-| name       | String     | Display name              |
-| email      | String     | Login identifier          |
-| age        | Number     | Optional profile detail   |
-| password   | String     | Hashed with bcrypt        |
-| profilepic | String     | Default avatar path       |
-| posts      | ObjectId[] | References posts          |
-| followers  | ObjectId[] | References users          |
-| following  | ObjectId[] | References users          |
-
-#### Post
-
-| Field     | Type       | Notes                    |
-| --------- | ---------- | ------------------------ |
-| user      | ObjectId   | Author of the post       |
-| date      | Date       | Creation timestamp       |
-| content   | String     | Main post text           |
-| media     | String     | Uploaded file name       |
-| mediaType | String     | image or video           |
-| likes     | ObjectId[] | Users who liked the post |
-
-## Authentication
-
-Authentication is implemented with JWTs stored as cookies.
-
-### Flow
-
-1. The user submits login or registration credentials.
-2. The server hashes the password using bcrypt.
-3. A JWT is created and stored in a cookie named token.
-4. Protected routes call an isLoggedIn middleware.
-5. If the token is missing or invalid, the user is redirected or shown an error.
-
-### Notes
-
-- No role-based access control is implemented
-- No OAuth providers are currently integrated
-- Session state is lightweight and cookie-based
-
-## Folder Structure
+1. Open Google Cloud Console.
+2. Create or select a project.
+3. Configure the OAuth consent screen.
+4. Create an OAuth Client ID for a Web application.
+5. Add this authorized redirect URI for local development:
 
 ```text
-MiniPro/
-├── app.js
-├── package.json
-├── package-lock.json
-├── .env
-├── config/
-│   └── multerconfig.js
-├── models/
-│   ├── post.js
-│   └── user.js
-├── public/
-│   ├── images/
-│   │   └── uploads/
-│   └── javascripts/
-│   └── stylesheet/
-├── views/
-│   ├── edit.ejs
-│   ├── follow_list.ejs
-│   ├── home.ejs
-│   ├── index.ejs
-│   ├── login.ejs
-│   ├── profile.ejs
-│   ├── profileupload.ejs
-│   ├── users.ejs
+http://localhost:3000/auth/google/callback
 ```
 
-### Important Folders
+6. Copy the client ID and client secret into `.env`.
+7. Restart the server.
 
-- config/: Upload handling and storage setup
-- models/: Data design for users and posts
-- public/: Static assets and uploaded media
-- views/: Server-rendered templates for the app UI
+The Google buttons use:
 
-## Configuration
+```text
+GET /auth/google
+GET /auth/google/callback
+```
 
-### Environment
+If Google credentials are not configured, the Google route returns a configuration error instead of attempting OAuth.
 
-- Uses dotenv for environment variables
-- A local .env file is expected at the project root
+## Routes
 
-### File Uploads
+### Authentication
 
-- multer stores uploaded files in public/images/uploads
-- File names are generated with crypto for uniqueness
+| Method | Route | Purpose | Auth |
+| --- | --- | --- | --- |
+| GET | `/` | Registration page | No |
+| POST | `/register` | Create an account | No |
+| GET | `/login` | Login page | No |
+| POST | `/login` | Email/password login | No |
+| GET | `/auth/google` | Start Google OAuth | No |
+| GET | `/auth/google/callback` | Complete Google OAuth | No |
+| GET | `/logout` | Clear JWT cookie | No |
 
-### Build / Runtime
+### Profiles and Users
 
-- No build toolchain such as Vite, Next.js, or Webpack is configured
-- The app runs directly with Node.js and Express
+| Method | Route | Purpose | Auth |
+| --- | --- | --- | --- |
+| GET | `/profile` | View current profile | Yes |
+| GET | `/profile/upload` | Open profile settings | Yes |
+| POST | `/upload` | Update name, username, and optional picture | Yes |
+| GET | `/users` | List users | Yes |
+| GET | `/users/:id` | View another profile | Yes |
+| GET | `/follow/:id` | Toggle follow/unfollow | Yes |
+| GET | `/users/:id/followers` | View followers | Yes |
+| GET | `/users/:id/following` | View following | Yes |
 
-## Performance Features
+### Posts
 
-The current implementation is intentionally lightweight:
+| Method | Route | Purpose | Auth |
+| --- | --- | --- | --- |
+| GET | `/home` | Ranked following/discovery feed | Yes |
+| POST | `/post` | Create a post with optional media | Yes |
+| GET | `/likes/:id` | Toggle a post like | Yes |
+| GET | `/edit/:id` | Open post editor | Yes |
+| POST | `/update/:id` | Update text or replace media | Yes |
+| GET | `/delete/:id` | Delete an owned post | Yes |
 
-- ✅ Static assets are served directly from public/
-- ✅ Server-rendered pages reduce client-side rendering overhead
-- ✅ Uploaded media is stored on disk rather than in a database blob
+## Data Models
 
-No advanced caching, Redis, pagination, or lazy-loading system is currently implemented.
+### User
 
-## Security Features
+Defined in `models/user.js`:
 
-The project includes some basic security-oriented behavior:
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `username` | String | Account handle |
+| `name` | String | Display name |
+| `email` | String | Required, lowercase, trimmed, unique login identifier |
+| `age` | Number | Optional registration detail |
+| `password` | String | bcrypt hash for password accounts |
+| `profilepic` | String | Uploaded filename or `default.png` |
+| `posts` | ObjectId[] | References to the user's posts |
+| `followers` | ObjectId[] | User IDs following this user |
+| `following` | ObjectId[] | User IDs this user follows |
 
-- ✅ Password hashing using bcrypt
-- ✅ JWT-based authentication with cookie storage
-- ✅ Protected routes checked by middleware
-- ✅ Uploaded files are stored server-side in a controlled directory
+### Post
 
-The following are not currently implemented:
+Defined in `models/post.js`:
 
-- ❌ Rate limiting
-- ❌ CSRF protection
-- ❌ Helmet security headers
-- ❌ Input validation beyond basic route handling
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `user` | ObjectId | Post owner |
+| `date` | Date | Creation timestamp |
+| `content` | String | Optional post text |
+| `media` | String[] | Uploaded filenames |
+| `mediaType` | String[] | Parallel `image` or `video` values |
+| `likes` | ObjectId[] | Users who liked the post |
 
-## Future Improvements
+Older single-media documents are rendered compatibly by the views.
 
-Potential enhancements for this project include:
+## Feed Ranking
 
-- Add validation and error handling for form submissions
-- Introduce pagination for posts and user lists
-- Add comments, direct messaging, or notifications
-- Add automated tests
-- Improve security with CSRF protection and rate limiting
-- Add Docker support for easier local deployment
+The feed implementation is in `services/feed.js`.
 
-## Contributing
+For each candidate post:
 
-Contributions are welcome.
+```text
+engagementScore = likes * 2 + comments * 3
+freshnessScore = 10 / (1 + ageHours / 24)
+followingBonus = 25 for followed authors, otherwise 0
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test locally
-5. Open a pull request with a clear summary
+finalScore = engagementScore + freshnessScore + followingBonus
+```
 
-## Author
+The current Post schema has no `comments` field, so comments contribute zero until a comment system is added.
 
-Built with care by the Socialhub contributors.
+Feed behavior:
 
-- GitHub: https://github.com/nikdotdev
-- LinkedIn: https://www.linkedin.com/in/nikhil-thakur-39574b311/
-- Portfolio: https://www.nikhilthakur.tech/
+1. Fetch recent posts from followed users.
+2. Fetch recent posts from users who are not followed.
+3. Exclude the current user's posts from discovery candidates.
+4. Limit each candidate source to a bounded set.
+5. Remove duplicate post IDs.
+6. Calculate scores in Node.js.
+7. Sort by score and timestamp.
+8. Return 20 posts per page.
 
-## Acknowledgements
+Pagination uses query parameters:
 
-- Express.js
-- MongoDB
-- Mongoose
-- EJS
-- Tailwind CSS
-- multer
-- bcrypt
-- jsonwebtoken
+```text
+/home?page=1
+/home?page=2
+```
+
+This is simple page-based pagination over a bounded candidate set. It is suitable for the MVP but can be replaced with cursor pagination for a larger dataset.
+
+## Authentication Flow
+
+1. A user registers or logs in.
+2. Password accounts use bcrypt verification.
+3. The server signs a JWT containing the email and user ID.
+4. The JWT is stored in the `token` cookie.
+5. Protected routes call `isLoggedIn`.
+6. The middleware verifies the JWT and assigns the decoded data to `req.user`.
+7. Google OAuth follows the same final JWT-cookie flow after Google verifies the account.
+
+## Upload Behavior
+
+Multer stores files on disk using generated random filenames:
+
+```text
+public/images/uploads/<generated-filename>
+```
+
+Post upload forms use `multipart/form-data` and the field name `media`. Profile settings use the field name `image`.
+
+The browser previews selected media using temporary object URLs. Files are only sent to the server when the form is submitted.
+
+## Validation and Testing
+
+Current validation checks include:
+
+```bash
+node --check app.js
+node --check services/feed.js
+node --check models/user.js
+node --check models/post.js
+```
+
+Compile all EJS templates:
+
+```bash
+node -e "const fs=require('fs'),ejs=require('ejs'); for (const f of fs.readdirSync('views').filter(x=>x.endsWith('.ejs'))) ejs.compile(fs.readFileSync('views/'+f,'utf8')); console.log('All EJS templates compiled')"
+```
+
+The project does not currently contain an automated test suite. `npm test` is still the default placeholder command.
+
+Manual scenarios to test:
+
+- Register and confirm redirect to `/home`.
+- Log in and confirm redirect to `/home`.
+- Try registering an existing email.
+- Sign in with Google when OAuth credentials are configured.
+- Create text-only, image-only, video-only, and mixed-media posts.
+- Try selecting more than 4 files or more than 1 video.
+- Try submitting an empty post.
+- Edit text and replace post media.
+- Follow and unfollow users.
+- Open followers and following lists.
+- Use `/home?page=2` for feed pagination.
+- Log in as a user following nobody and confirm discovery posts appear.
+
+## Current MVP Limitations
+
+- No comments system.
+- No automated tests.
+- No rate limiting.
+- No CSRF protection.
+- No upload size limits configured.
+- Upload MIME validation is basic.
+- Uploaded files are stored on local disk instead of object storage.
+- Feed pagination is page-based, not cursor-based.
+- Feed ranking is calculated in application memory for bounded candidates.
+- No explicit feed indexes are defined beyond the unique email index.
+- MongoDB connection configuration in `models/user.js` currently uses the local database URI directly.
+- Production deployment configuration is not included.
+
+## Security Notes
+
+Do not commit `.env` or uploaded files. The repository `.gitignore` excludes both environment files and upload directories.
+
+For production, configure JWT cookies with options such as `httpOnly`, `secure`, and `sameSite`, add upload limits and validation, use a managed object-storage service for media, and review dependency vulnerabilities with:
+
+```bash
+npm audit --omit=dev
+```
+
+## License
+
+No license has been declared in `package.json`.
+
+## Repository
+
+```text
+https://github.com/nikdotdev/TwitterProject
+```
